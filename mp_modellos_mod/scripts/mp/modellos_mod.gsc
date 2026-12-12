@@ -589,6 +589,13 @@ addPracticeBot(setup)
     self endon("mm_cancel_add");
     level endon("game_ended");
     if(level.mmAddingBot) return;
+    // S&D bots are placed manually, but they still need the practice damage
+    // rules before joining so they cannot kill the host or other players.
+    if(getDvar("g_gametype") == "sd" && !self scripts\mp\modellos_ranked::activateBotRules())
+    {
+        self botMessage("Bot protection unavailable");
+        return;
+    }
     maxClients = getDvarInt("sv_maxclients");
     if(maxClients > 0 && level.players.size >= maxClients)
     {
