@@ -1,0 +1,31 @@
+Keep these files under storage/t6/mods/mp_modellos_mod:
+mod.json
+mod.iwd
+modellos_controls.cfg
+raw/ui_mp/t6/hud/class.lua
+scripts/mp/modellos_mod.gsc
+scripts/mp/modellos_ranked.gsc
+mm_up_stock.cfg
+mm_up_script.cfg
+mm_down_stock.cfg
+mm_down_script.cfg
+mm_left_stock.cfg
+mm_left_script.cfg
+mm_right_stock.cfg
+mm_right_script.cfg
+
+Pack these paths into mod.iwd:
+ui_mp/t6/hud/class.lua
+modellos_controls.cfg
+mm_up_stock.cfg
+mm_up_script.cfg
+mm_down_stock.cfg
+mm_down_script.cfg
+mm_left_stock.cfg
+mm_left_script.cfg
+mm_right_stock.cfg
+mm_right_script.cfg
+
+The IWD class.lua is compiled Lua. The loose raw copy is readable source.
+Keep the GSC files and mod.json loose. Install.cmd, Readme.txt, FileList.txt,
+and bots.txt are ZIP-level files. Install.cmd installs the bot names.

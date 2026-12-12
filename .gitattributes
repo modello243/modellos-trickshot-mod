@@ -1,0 +1,7 @@
+* text=auto
+# Preserve the bytes in the tested Windows release.
+/Install.cmd -text
+/FileList.txt -text
+/Readme.txt -text
+/bots.txt -text
+/mp_modellos_mod/** -text
