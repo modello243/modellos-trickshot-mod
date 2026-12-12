@@ -874,9 +874,20 @@ LUI.createMenu.Modellos = function(controller)
             local label = nameOf(id)
             if group == "Ballista" or group == "DSR-50" then label = string.sub(label,#group+2) end
             if group:sub(1,10)=="Pickups - " then label=label:gsub("^Pickup ",""):gsub(" %(Toughness%)$","") end
+            local description = nameOf(id)
+            local lower = description:lower()
+            if lower:find("reload",1,true) then
+                description = description .. " | Requires spare ammo"
+            elseif lower:find("adelia",1,true) then
+                description = description .. " | Timed weapon swap"
+            elseif lower:find("nac",1,true) then
+                description = description .. " | Timed cancel"
+            else
+                description = description .. " | D-pad " .. dir
+            end
             table.insert(rows,row(label,function()
                 if string.find(actions[id].command,"@PICK@",1,true) then pickDelay(dir,id) else assign(dir,id) end
-            end))
+            end,description))
         end
         show("D-pad " .. dir .. " / " .. group,rows)
     end
@@ -989,51 +1000,8 @@ LUI.createMenu.Modellos = function(controller)
     local function rankedAction(label, action, hint)
         return row(label,function() request(controller,"ranked_" .. action) end,hint)
     end
-    local function rankedSetupsPage()
-        local snd = read("mm_is_sd")=="1"
-        local rows = {
-            row("Choose Map Setup",function()
-                local choices = {}
-                for i=0,3 do
-                    local preset, name = i, read("mm_ranked_setup_" .. i)
-                    if name~="" then
-                        table.insert(choices,row(name,function()
-                            local slots = {rankedAction("Load setup","load_" .. preset,"Place bots using the measured slots")}
-                            for j=0,3 do
-                                table.insert(slots,rankedAction("Record slot " .. (j+1),"record_" .. preset .. "_" .. j,
-                                    "Stand at the bot's spot before recording"))
-                            end
-                            show(name,slots,nil,"mm_ranked_status")
-                        end,"Load this setup or record its target slots",nil,">"))
-                    end
-                end
-                if #choices==0 then
-                    table.insert(choices,row("Back",back,"No named setups for the current map"))
-                end
-                show("Choose Map Setup",choices)
-            end,"Named setups for the current map",nil,">"),
-            row("Spawn Setup Bots",function()
-                local counts = {}
-                for _, n in ipairs(snd and {1} or {1,2,4,6}) do
-                    local label = n==1 and "Add 1 setup bot" or ("Add " .. n .. " setup bots")
-                    table.insert(counts,rankedAction(label,"spawn_" .. n))
-                end
-                show("Spawn Setup Bots",counts,nil,"mm_ranked_status")
-            end,"Unarmed dummies with 30% health",nil,">"),
-            rankedAction("Move nearest bot to crosshair","crosshair","Pin the closest target to the ground under your aim"),
-            rankedAction("Print my coordinates","coords","Print your origin and angles for editing the script"),
-            rankedAction("Clear ranked setup","clear","Release the bots and turn off assist")
-        }
-        if not snd then
-            table.insert(rows,3,rankedAction("Rotate bot slots","rotate","Rotate preset bots through the measured slots"))
-        end
-        show("Ranked Setups",rows,nil,"mm_ranked_status")
-    end
-    local function botsPage()
-        local rows={shortcut("bot"),shortcut("botsHere"),shortcut("freeze"),shortcut("unfreeze"),shortcut("knives"),shortcut("kickbots")}
-        if read("mm_ranked_available")=="1" then
-            table.insert(rows,1,row("Ranked Setups",rankedSetupsPage,"Named bot setups for FFA and S&D",nil,">"))
-        end
+    local function advancedBotsPage()
+        local rows={shortcut("freeze"),shortcut("unfreeze"),shortcut("knives")}
         table.insert(rows,row("Map Spots",mapSpotsPage,"Pin one bot at a named spot on this map",nil,">"))
         if read("mm_is_sd")=="1" then
             table.insert(rows,row("S&D Dummy",function()
@@ -1043,7 +1011,18 @@ LUI.createMenu.Modellos = function(controller)
                 },nil,"mm_sd_status")
             end))
         end
-        show("Bots",rows)
+        show("Advanced",rows)
+    end
+    local function botsPage()
+        if read("mm_ranked_available")=="1" and read("mm_is_sd")~="1" then
+            show("Bots",{
+                row("Spawn Bot",function() request(controller,"bot") end,"Add one bot at the next map spot"),
+                shortcut("kickbots")
+            },nil,"mm_bot_status")
+            return
+        end
+        local advanced=row("Advanced",advancedBotsPage,"Bot controls",nil,">")
+        show("Bots",{shortcut("bot"),shortcut("botsHere"),shortcut("kickbots"),advanced},nil,"mm_bot_status")
     end
     local function playersPage()
         local rows={}
@@ -1064,9 +1043,6 @@ LUI.createMenu.Modellos = function(controller)
                         action("Move to crosshair","crosshair")
                     }
                     if selectedBot then
-                        table.insert(actions,action("Pin bot to spot","pin"))
-                        table.insert(actions,action("Face Me","faceme"))
-                        table.insert(actions,action("Clear pin","unpin"))
                         table.insert(actions,action("Bot knives only","knives"))
                         table.insert(actions,action("Restore bot loadout","restore"))
                         table.insert(actions,action("Remove bot","remove"))
@@ -1121,23 +1097,25 @@ LUI.createMenu.Modellos = function(controller)
         end)
     end
     local function sniperAssistPage()
-        local function lastKillLabel()
-            return "Last kill only: " .. (read("mm_ranked_last")=="0" and "OFF" or "ON")
-        end
-        local function hitboxLabel()
-            return "Target: " .. read("mm_ranked_hitbox")
-        end
         local function status()
-            local value = read("mm_ranked_mode")
-            return "Mode: " .. (value=="1" and "Radius (250 units)" or value=="2" and "Any angle" or "Off")
-                .. "  /  " .. lastKillLabel() .. "  /  " .. hitboxLabel()
+            local enabled = read("mm_ranked_mode") == "1" and "ON" or "OFF"
+            return "Assist: " .. enabled .. "  /  Shot distance: " .. read("mm_ranked_radius") .. " units"
         end
         show("Sniper Assist",{
-            rankedAction("Off","mode_0"),
-            rankedAction("Radius: 250 units","mode_1"),
-            rankedAction("Any angle","mode_2"),
-            rankedAction("Toggle last kill only","last"),
-            rankedAction("Cycle target hitbox","hitbox")
+            row("Toggle assist",function()
+                local mode = read("mm_ranked_mode") == "1" and "0" or "1"
+                request(controller,"ranked_mode_" .. mode)
+            end,"Turn sniper assist on or off"),
+            row("Shot distance",function()
+                local current = read("mm_ranked_radius")
+                local nextValue = current == "100" and "250" or current == "250" and "500" or "100"
+                remember(controller,"mm_ranked_radius",nextValue)
+                request(controller,"ranked_radius_" .. nextValue)
+            end,"Cycle the maximum miss distance"),
+            row("Reset shot distance",function()
+                remember(controller,"mm_ranked_radius",250)
+                request(controller,"ranked_radius_250")
+            end,"Restore the 250-unit default")
         },nil,status)
     end
     local function trickshotPage()

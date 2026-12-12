@@ -29,7 +29,10 @@ init()
     setDvar("mm_ranked_available", "1");
     setDvar("mm_ranked_status", "");
     setDvar("mm_ranked_mode", "0");
-    setDvar("mm_ranked_last", "1");
+    radius = getDvarInt("mm_ranked_radius");
+    if(radius != 100 && radius != 250 && radius != 500)
+        setDvar("mm_ranked_radius", "250");
+    setDvar("mm_ranked_last", "0");
     setDvar("mm_ranked_hitbox", "Chest");
     level thread watchPlayers();
     if(isDefined(level.players))
@@ -67,9 +70,34 @@ watchPlayers()
 
 registerClient()
 {
-    if(self isTestClient()) self registerBot();
+    if(self setupBot()) self registerBot();
+    else if(getDvar("g_gametype") == "dm") self thread watchHostSpawn();
     else if(isDefined(game["mbtsMap"]) && game["mbtsMap"] == mapName())
         self thread restoreRoundSetup();
+}
+
+setupBot()
+{
+    return self isTestClient() || (isDefined(self.pers["isBot"]) && self.pers["isBot"]);
+}
+
+watchHostSpawn()
+{
+    self endon("disconnect");
+    level endon("game_ended");
+    if(!self playing()) self waittill("spawned_player");
+    wait 0.05;
+    if(self setupBot())
+    {
+        self registerBot();
+        queuePlacementRefresh();
+        return;
+    }
+    if(!self hostMayAct()) return;
+    level.mbtsFfaHost = self;
+    foreach(bot in level.players)
+        if(isDefined(bot) && bot setupBot()) bot registerBot();
+    queuePlacementRefresh();
 }
 
 restoreRoundSetup()
@@ -81,6 +109,8 @@ restoreRoundSetup()
     if(!self hostMayAct() || isDefined(level.mbtsHost)) return;
     if(isDefined(game["mbtsPreset"]))
         self selectMapSetup(game["mbtsPreset"]);
+    else if(isDefined(game["mbtsQuickCount"]))
+        self loadQuickTargets();
     else if(self activateBotRules())
         self refreshBots();
 }
@@ -128,7 +158,8 @@ onBotDisconnect()
 
 queuePlacementRefresh()
 {
-    if(!rulesActive() || isDefined(level.mbtsRefreshPending)) return;
+    if(isDefined(level.mbtsRefreshPending)) return;
+    if(!rulesActive() && !isDefined(level.mbtsFfaHost)) return;
     level.mbtsRefreshPending = true;
     level thread refreshAfterSpawn();
 }
@@ -138,6 +169,13 @@ refreshAfterSpawn()
     level endon("game_ended");
     wait 0.05;
     level.mbtsRefreshPending = undefined;
+    if(getDvar("g_gametype") == "dm" && isDefined(level.mbtsFfaHost) && !isDefined(level.mbtsSlots))
+    {
+        host = level.mbtsFfaHost;
+        if(!host hostMayAct() || host orderedSetupBots().size == 0) return;
+        if(!host loadMarkedSpots()) host loadStockLineup();
+        return;
+    }
     if(rulesActive()) level.mbtsHost refreshBots();
 }
 
@@ -319,6 +357,230 @@ saveJumpPosition()
     return true;
 }
 
+quickSpawnBots(amount)
+{
+    if(!self hostMayAct() || !self playing()) return;
+    if(isDefined(level.mbtsAdding) && level.mbtsAdding) return;
+    if(!isDefined(level.mbtsSlots) && !self loadMarkedSpots() && !self loadStockLineup())
+    {
+        self rankedMessage("No clear map spawn is available");
+        return;
+    }
+    if(getDvar("g_gametype") == "sd" && self orderedSetupBots().size > 0)
+    {
+        if(self refreshBots() > 0) self rankedMessage("Opposing dummy placed");
+        else self rankedMessage("Dummy will be placed when it spawns");
+        return;
+    }
+    self spawnSetupBots(amount);
+}
+
+setQuickTarget(append)
+{
+    if(!self hostMayAct() || !self playing()) return;
+    point = self quickTargetAtCrosshair();
+    if(!isDefined(point))
+    {
+        self rankedMessage("Aim at open, solid ground");
+        return;
+    }
+    self saveQuickTarget(point, append);
+}
+
+quickTargetAtCrosshair()
+{
+    eye = self getEye();
+    trace = bulletTrace(eye, eye + anglesToForward(self getPlayerAngles()) * 12000, false, self);
+    if(trace["fraction"] >= 1 || trace["normal"][2] < 0.65 || trace["surfacetype"] == "water")
+        return undefined;
+    return self floorAt(trace["position"] + (0, 0, 4));
+}
+
+loadStockLineup()
+{
+    anchor = self.origin;
+    if(mapName() == "mp_nuketown_2020") anchor = (100.1, 1268.67, 20.125);
+    points = [];
+    for(i = 0; i < 4; i++)
+    {
+        pos = self nearestStockTarget(anchor, points);
+        if(!isDefined(pos)) break;
+        points[points.size] = pos;
+    }
+    return self useSpotList(points);
+}
+
+nearestStockTarget(anchor, occupied)
+{
+    if(getDvar("g_gametype") == "sd")
+        types = "mp_sd_spawn_attacker mp_sd_spawn_defender";
+    else
+        types = "mp_dm_spawn";
+    nearest = undefined;
+    closest = 999999;
+    foreach(classname in strTok(types, " "))
+    {
+        foreach(spawn in getEntArray(classname, "classname"))
+        {
+            if(!isDefined(spawn.origin)) continue;
+            range = distance(anchor, spawn.origin);
+            if(range >= closest) continue;
+            pos = self floorAt(spawn.origin);
+            if(!isDefined(pos) || !slotIsFree(pos, occupied) || self blockedByPlayer(pos, self, undefined) || distance(pos, self.origin) < 45)
+                continue;
+            nearest = pos;
+            closest = range;
+        }
+    }
+    return nearest;
+}
+
+markedSpotCount()
+{
+    switch(mapName())
+    {
+        case "mp_carrier": return 3;
+        case "mp_raid": return 6;
+        case "mp_vertigo": return 2;
+        case "mp_studio": return 3;
+        case "mp_village":
+        case "mp_standoff": return 3;
+    }
+    return 0;
+}
+
+markPhotoSpot(index)
+{
+    if(!self hostMayAct() || !self playing() || index < 0 || index >= markedSpotCount()) return;
+    pos = self quickTargetAtCrosshair();
+    if(!isDefined(pos))
+    {
+        self rankedMessage("Aim at the floor where the bot should stand");
+        return;
+    }
+    key = "mm_landmark_" + mapName() + "_" + index;
+    setDvar(key, int(pos[0]) + " " + int(pos[1]) + " " + int(pos[2]));
+    self loadMarkedSpots();
+}
+
+loadMarkedSpots()
+{
+    defaults = builtInLineup(mapName());
+    points = [];
+    foreach(point in defaults)
+    {
+        pos = self floorAt(point);
+        if(!isDefined(pos) || !slotIsFree(pos, points)) continue;
+        points[points.size] = pos;
+    }
+    return self useSpotList(points);
+}
+
+builtInLineup(map)
+{
+    points = [];
+    switch(map)
+    {
+        case "mp_carrier":
+            points[0] = (-6270, -977, -79);
+            points[1] = (-6276, -1108, -7);
+            points[2] = (-6213, -1321, -79);
+            break;
+        case "mp_vertigo":
+            points[0] = (1327, -701, 111);
+            points[1] = (1157, -686, 116);
+            break;
+        case "mp_studio":
+            points[0] = (-9, 1250, 100); // Upper barn opening, on the interior floor
+            points[1] = (-607, 1818, -51); // Alley beside the trailer
+            points[2] = (117, 1672, -47); // Ground in front of the trailer
+            break;
+        case "mp_village":
+        case "mp_standoff":
+            points[0] = (-545, 564, 4); // Statue street
+            points[1] = (-436, 511, 2); // Church-side curb
+            points[2] = (-255, 985, 146); // Upstairs window
+            break;
+        case "mp_raid":
+            points[0] = (1962, 3924, 0);
+            points[1] = (1189, 3836, 57);
+            points[2] = (829, 3918, 128);
+            points[3] = (1241, 4029, 0);
+            points[4] = (1608, 4423, 2);
+            points[5] = (1296, 4771, 0);
+            break;
+    }
+    return points;
+}
+
+useSpotList(points)
+{
+    if(!points.size || !self activateBotRules()) return false;
+    game["mbtsPreset"] = undefined;
+    game["mbtsSdChoice"] = undefined;
+    game["mbtsQuickCount"] = points.size;
+    foreach(bot in self orderedSetupBots()) bot clearCustomPin();
+    for(i = 0; i < points.size; i++)
+    {
+        game["mbtsQuickOrigin_" + i] = points[i];
+        game["mbtsQuickAngles_" + i] = self getPlayerAngles();
+    }
+    return self loadQuickTargets();
+}
+
+saveQuickTarget(point, append)
+{
+    index = 0;
+    if(append && isDefined(game["mbtsQuickCount"]))
+        index = game["mbtsQuickCount"];
+    if(index >= 6)
+    {
+        self rankedMessage("Six spots saved. Set Target Here starts a new lineup.");
+        return false;
+    }
+    for(i = 0; i < index; i++)
+    {
+        if(distance(game["mbtsQuickOrigin_" + i], point) >= 45) continue;
+        self rankedMessage("Choose a spot farther from the other targets");
+        return false;
+    }
+    if(!self activateBotRules()) return false;
+    game["mbtsPreset"] = undefined;
+    game["mbtsQuickCount"] = index + 1;
+    game["mbtsQuickOrigin_" + index] = point;
+    game["mbtsQuickAngles_" + index] = self getPlayerAngles();
+    game["mbtsSdChoice"] = undefined;
+    foreach(bot in self orderedSetupBots())
+        bot clearCustomPin();
+    return self loadQuickTargets();
+}
+
+loadQuickTargets()
+{
+    if(!self activateBotRules()) return false;
+    level.mbtsSlots = [];
+    for(i = 0; i < game["mbtsQuickCount"]; i++)
+    {
+        slot = spawnStruct();
+        slot.origin = game["mbtsQuickOrigin_" + i];
+        slot.angles = game["mbtsQuickAngles_" + i];
+        level.mbtsSlots[i] = slot;
+    }
+    self chooseSetupStart();
+    placed = self refreshBots();
+    if(getDvar("g_gametype") != "dm") self rankedMessage("Bots placed: " + placed);
+    return true;
+}
+
+clearCustomPin()
+{
+    self.mbtsCustomOrigin = undefined;
+    self.mbtsCustomAngles = undefined;
+    self.pers["mbtsPinMap"] = undefined;
+    self.pers["mbtsPinOrigin"] = undefined;
+    self.pers["mbtsPinAngles"] = undefined;
+}
+
 selectMapSetup(presetIndex)
 {
     if(!self hostMayAct() || !isDefined(presetIndex)) return false;
@@ -339,12 +601,24 @@ selectMapSetup(presetIndex)
         return false;
     }
     if(!self activateBotRules()) return false;
+    if(!isDefined(game["mbtsPreset"]) || game["mbtsPreset"] != int(presetIndex))
+        game["mbtsSdChoice"] = undefined;
     game["mbtsPreset"] = int(presetIndex);
+    game["mbtsQuickCount"] = undefined;
     level.mbtsSlots = slots;
-    level.mbtsShift = 0;
+    self chooseSetupStart();
     placed = self refreshBots();
     self rankedMessage(chosen.name + " | Bots placed: " + placed);
     return true;
+}
+
+chooseSetupStart()
+{
+    level.mbtsShift = 0;
+    if(getDvar("g_gametype") != "sd") return;
+    if(!isDefined(game["mbtsSdChoice"]) || game["mbtsSdChoice"] >= level.mbtsSlots.size)
+        game["mbtsSdChoice"] = randomInt(level.mbtsSlots.size);
+    level.mbtsShift = game["mbtsSdChoice"];
 }
 
 cycleBotSlots()
@@ -352,7 +626,7 @@ cycleBotSlots()
     if(!self hostMayAct() || !isDefined(level.mbtsSlots)) return false;
     if(getDvar("g_gametype") == "sd")
     {
-        self rankedMessage("S&D uses the highest-ranked spot");
+        self rankedMessage("S&D picks one spot per lineup");
         return false;
     }
     level.mbtsHost = self;
@@ -419,14 +693,12 @@ clearSetupBots()
     level.mbtsShift = 0;
     game["mbtsMap"] = undefined;
     game["mbtsPreset"] = undefined;
+    game["mbtsQuickCount"] = undefined;
+    game["mbtsSdChoice"] = undefined;
     foreach(bot in level.players)
     {
-        if(!isDefined(bot) || !(bot isTestClient())) continue;
-        bot.mbtsCustomOrigin = undefined;
-        bot.mbtsCustomAngles = undefined;
-        bot.pers["mbtsPinMap"] = undefined;
-        bot.pers["mbtsPinOrigin"] = undefined;
-        bot.pers["mbtsPinAngles"] = undefined;
+        if(!isDefined(bot) || !(bot setupBot())) continue;
+        bot clearCustomPin();
         bot.savedOrigin = undefined;
         if(isDefined(bot.mbtsBaseHealth) && bot playing())
             bot.maxhealth = bot.mbtsBaseHealth;
@@ -442,7 +714,7 @@ clearSetupBots()
 
 eligibleSetupBot(bot)
 {
-    return isDefined(bot) && bot != self && bot isTestClient() && self isOpponent(bot);
+    return isDefined(bot) && bot != self && bot setupBot() && self isOpponent(bot);
 }
 
 orderedSetupBots()
@@ -511,6 +783,11 @@ refreshBots()
             rank++;
             point = level.mbtsSlots[index];
             pos = self findOpenSlot(point.origin, overflow, occupied, bot, moving);
+            for(offset = 1; overflow > 0 && !isDefined(pos) && offset < count; offset++)
+            {
+                point = level.mbtsSlots[(index + offset) % count];
+                pos = self findOpenSlot(point.origin, overflow, occupied, bot, moving);
+            }
             if(!isDefined(pos)) continue;
             occupied[occupied.size] = pos;
             plan[plan.size] = placement(bot, pos, point.angles);
@@ -626,9 +903,14 @@ applySetupOrigin(pos, facing, host)
 
 holdAsDummy()
 {
-    self freezeControls(true);
+    if(!isDefined(self.mbtsManualFree) || !self.mbtsManualFree)
+        self freezeControls(true);
     self.mbtsFrozen = true;
-    self takeAllWeapons();
+    if(!isDefined(self.mbtsLookRunning))
+    {
+        self.mbtsLookRunning = true;
+        self thread lookAroundDummy();
+    }
     if(isDefined(self.mbtsHealthApplied)) return;
 
     baseline = 100;
@@ -641,6 +923,24 @@ holdAsDummy()
     self.maxhealth = self.mbtsDummyHealth;
     if(self.health > self.mbtsDummyHealth) self.health = self.mbtsDummyHealth;
     self.mbtsHealthApplied = true;
+}
+
+lookAroundDummy()
+{
+    self endon("disconnect");
+    level endon("game_ended");
+    while(isDefined(self.mbtsFrozen))
+    {
+        wait 0.3;
+        if(!isDefined(self.mbtsFrozen)) break;
+        if(!self playing()) continue;
+        if(!isDefined(level.mbtsHost) || !level.mbtsHost playing()) continue;
+        direction = level.mbtsHost.origin - self.origin;
+        if(abs(direction[0]) + abs(direction[1]) < 1) continue;
+        angles = vectorToAngles(direction);
+        self setPlayerAngles((0, angles[1], 0));
+    }
+    self.mbtsLookRunning = undefined;
 }
 
 activateBotRules()
@@ -670,7 +970,7 @@ practiceDamage(inflictor, attacker, damage, flags, means, weapon, point, directi
     if(isDefined(level.mbtsRules) && level.mbtsRules && isDefined(level.mbtsHost)
         && isDefined(attacker) && isPlayer(attacker) && attacker != self)
     {
-        if(attacker isTestClient()) return;
+        if(attacker setupBot()) return;
         if(level.mbtsHost eligibleSetupBot(self) && (!isSniper(weapon, false) || means == "MOD_MELEE"))
             return;
     }
@@ -683,6 +983,7 @@ setRedirectMode(mode)
     if(!self hostMayAct() || !isDefined(mode) || (mode != 0 && mode != 1 && mode != 2)) return false;
     if(mode != 0 && !self activateBotRules()) return false;
     self.mbtsRedirectMode = mode;
+    self.mbtsLastOnly = false;
     self notify("mbts_assist_changed");
     setDvar("mm_ranked_mode", mode);
     if(mode != 0) self refreshBots();
@@ -850,7 +1151,7 @@ findRedirectPoint(eye, impact, source)
             if(t < 0) t = 0;
             if(t > 1) t = 1;
             cost = distance(point, eye + span * t);
-            if(cost > 250) continue;
+            if(cost > getDvarInt("mm_ranked_radius")) continue;
         }
         else
             cost = distance(point, eye);
@@ -1011,6 +1312,7 @@ mapPresets(map)
             addDummy(setup, zero, zero); // TODO: verify in-game - Street Entrance
             presets[presets.size] = setup;
             break;
+        case "mp_village":
         case "mp_standoff":
             setup = makeSetup("Granny Window Setup");
             addDummy(setup, zero, zero); // TODO: verify in-game - Bottom of Granny
@@ -1141,6 +1443,7 @@ mapPresets(map)
             addDummy(setup, zero, zero); // TODO: verify in-game - Rear Entrance
             presets[presets.size] = setup;
             break;
+        case "mp_socotra":
         case "mp_yemen":
             setup = makeSetup("High Balcony Setup");
             addDummy(setup, zero, zero); // TODO: verify in-game - Balcony Base

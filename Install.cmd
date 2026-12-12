@@ -52,7 +52,7 @@ powershell.exe -NoProfile -NoLogo -NonInteractive -Command ^
   "foreach($rel in '','raw\ui_mp\t6\hud'){ $dir=Join-Path $mod $rel; if(Test-Path -LiteralPath $dir -PathType Container){ foreach($f in Get-ChildItem -LiteralPath $dir -File){ if($f.BaseName -match '^(.+?)(?:_[0-9]+| \([0-9]+\))$'){ $base=$Matches[1]+$f.Extension; if(Test-Path -LiteralPath (Join-Path (Join-Path $src $rel) $base) -PathType Leaf){RetireFile $f.FullName} } } } };" ^
   "$knownMenu='431E2BA008790C7DA971B9D6419F6344EE407EDD01C26E598CC40F71FF8710FB';" ^
   "foreach($rel in 'scripts\mp','raw\scripts\mp'){ $dir=Join-Path $t6 $rel; if(Test-Path -LiteralPath $dir -PathType Container){ foreach($f in Get-ChildItem -LiteralPath $dir -File -Filter '*.gsc'){ if((Digest $f.FullName).Replace('-','') -eq $knownMenu){RetireFile $f.FullName} } } };" ^
-  "Write-Host 'Installed Modellos Mod 3.8.0. Load it in Multiplayer > Mods, host a Custom Game, then press Start, select Modellos Mod, and press A.';" ^
+  "Write-Host 'Installed Modellos Mod 3.8.2. Load it in Multiplayer > Mods, host a Custom Game, then press Start, select Modellos Mod, and press A.';" ^
   "if([IO.Directory]::Exists($backup)){Write-Host ('Previous files: '+$backup)};" ^
   "} catch {" ^
   "for($i=$applied.Count-1;$i -ge 0;$i--){$dst=$applied[$i][0]; $old=$applied[$i][1]; if($old -and [IO.File]::Exists($old)){[IO.File]::Copy($old,$dst,$true)}elseif([IO.File]::Exists($dst)){[IO.File]::Delete($dst)}};" ^

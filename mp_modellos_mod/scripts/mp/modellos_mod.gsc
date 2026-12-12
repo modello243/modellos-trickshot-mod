@@ -133,7 +133,8 @@ performAction(action)
     fields = strTok(action, "_");
     if(fields.size >= 2 && fields[0] == "ranked")
     {
-        if(level.mmAddingBot && (fields[1] == "spawn" || fields[1] == "load" || fields[1] == "mode"))
+        if(level.mmAddingBot && (fields[1] == "spawn" || fields[1] == "quick" ||
+            fields[1] == "target" || fields[1] == "targetadd" || fields[1] == "load" || fields[1] == "mode"))
         {
             setDvar("mm_ranked_status", "Wait for the current bot to join");
             return;
@@ -144,14 +145,26 @@ performAction(action)
             self scripts\mp\modellos_ranked::selectMapSetup(int(fields[2]));
         else if(fields.size == 3 && fields[1] == "spawn")
             self thread scripts\mp\modellos_ranked::spawnSetupBots(int(fields[2]));
+        else if(fields.size == 3 && fields[1] == "quick")
+            self thread scripts\mp\modellos_ranked::quickSpawnBots(int(fields[2]));
+        else if(fields.size == 3 && fields[1] == "mark")
+            self scripts\mp\modellos_ranked::markPhotoSpot(int(fields[2]));
         else if(fields.size == 3 && fields[1] == "mode")
             self scripts\mp\modellos_ranked::setRedirectMode(int(fields[2]));
+        else if(fields.size == 3 && fields[1] == "radius")
+        {
+            radius = int(fields[2]);
+            if(radius == 100 || radius == 250 || radius == 500)
+                setDvar("mm_ranked_radius", radius);
+        }
         else if(fields.size == 2)
         {
             switch(fields[1])
             {
                 case "rotate": self scripts\mp\modellos_ranked::cycleBotSlots(); break;
                 case "crosshair": self scripts\mp\modellos_ranked::moveNearestBotToCrosshair(); break;
+                case "target": self scripts\mp\modellos_ranked::setQuickTarget(false); break;
+                case "targetadd": self scripts\mp\modellos_ranked::setQuickTarget(true); break;
                 case "coords": self scripts\mp\modellos_ranked::printMyCoords(); break;
                 case "clear": self scripts\mp\modellos_ranked::clearSetupBots(); break;
                 case "last": self scripts\mp\modellos_ranked::toggleLastKillOnly(); break;
@@ -160,11 +173,16 @@ performAction(action)
         }
         return;
     }
+    if(action == "bot")
+    {
+        self thread addPracticeBot();
+        return;
+    }
     if(scripts\mp\modellos_ranked::rulesActive() &&
         (action == "botsHere" || action == "knives" || action == "freeze" ||
          action == "unfreeze" || action == "sdsetup" || action == "sdclear" || action == "bot"))
     {
-        self botMessage("Use Ranked Setups or clear the active setup first");
+        self botMessage("This bot is held at its map spot");
         return;
     }
     if(fields.size == 3 && fields[0] == "player")
@@ -192,7 +210,11 @@ performAction(action)
         case "load":
             self.mmPositionChanged = getTime();
             self loadPosition();
-            if(isDefined(self.mmSavedOrigin)) setDvar("mm_practice_status", "Position loaded");
+            if(isDefined(self.mmSavedOrigin))
+            {
+                setDvar("mm_practice_status", "Position loaded");
+                self iPrintLn("Position loaded");
+            }
             else setDvar("mm_practice_status", "Save a position first");
             return;
         case "onekill": self fastLast(); return;
@@ -205,6 +227,7 @@ performAction(action)
                 self clearPracticeSetup();
             self kickAllBots();
             self botMessage("Bots removed");
+            if(getDvar("mm_ranked_available") == "1") setDvar("mm_ranked_status", "Bots removed");
             return;
         case "knives": self toggleBotKnives(); return;
         case "canswap": self dropCanswap(); return;
@@ -253,7 +276,6 @@ performAction(action)
         case "equip_beretta93r_mp": self changeHeldWeapon("beretta93r_mp", "B23R"); return;
         case "equip_judge_mp": self changeHeldWeapon("judge_mp", "Executioner"); return;
         case "equip_kard_mp": self changeHeldWeapon("kard_mp", "KAP40"); return;
-        case "bot": self thread addPracticeBot(); return;
         case "freeze":
         case "unfreeze":
             level.mmFreezeBots = (action == "freeze");
@@ -311,10 +333,54 @@ playerAction(action, serial)
         setDvar("mm_player_status", "Player left. Return to Players to refresh.");
         return;
     }
-    if(isTsBot(target) && target scripts\mp\modellos_ranked::ownsBot() && action != "remove")
+    if(isTsBot(target) && target scripts\mp\modellos_ranked::ownsBot()
+        && (action == "crosshair" || action == "pin"))
     {
-        setDvar("mm_player_status", "Use Ranked Setups for this bot");
-        if(action == "mapspot") setDvar("mm_spot_status", "This bot is in a ranked setup");
+        origin = self groundAtCrosshair();
+        if(!isDefined(origin) || (!isAlive(target) || target.sessionstate != "playing"))
+        {
+            setDvar("mm_player_status", "Aim at solid ground and select a live bot");
+            self iPrintLn("Aim at solid ground and select a live bot");
+            return;
+        }
+        safe = self scripts\mp\modellos_ranked::floorAt(origin);
+        if(!isDefined(safe) || self scripts\mp\modellos_ranked::blockedByPlayer(safe, target, undefined))
+        {
+            setDvar("mm_player_status", "That spot is blocked");
+            self iPrintLn("Spot blocked");
+            return;
+        }
+        target.mbtsCustomOrigin = safe;
+        target.mbtsCustomAngles = target getPlayerAngles();
+        target.pers["mbtsPinMap"] = getDvar("mapname");
+        target.pers["mbtsPinOrigin"] = safe;
+        target.pers["mbtsPinAngles"] = target.mbtsCustomAngles;
+        target scripts\mp\modellos_ranked::applySetupOrigin(safe, target.mbtsCustomAngles, self);
+        setDvar("mm_player_status", "Bot moved and saved for this match");
+        self iPrintLn("Bot moved");
+        return;
+    }
+    if(isTsBot(target) && target scripts\mp\modellos_ranked::ownsBot() && action == "unpin")
+    {
+        target scripts\mp\modellos_ranked::clearCustomPin();
+        self scripts\mp\modellos_ranked::refreshBots();
+        setDvar("mm_player_status", "Bot returned to automatic placement");
+        return;
+    }
+    if(isTsBot(target) && target scripts\mp\modellos_ranked::ownsBot()
+        && (action == "freeze" || action == "unfreeze"))
+    {
+        if(!isAlive(target) || target.sessionstate != "playing")
+        {
+            setDvar("mm_player_status", "Player must be alive.");
+            return;
+        }
+        frozen = (action == "freeze");
+        target.mbtsManualFree = !frozen;
+        target freezeControls(frozen);
+        target.mbtsFrozen = true;
+        if(frozen) setDvar("mm_player_status", "Bot frozen");
+        else setDvar("mm_player_status", "Bot unfrozen");
         return;
     }
     if(action == "mapspot")
@@ -566,6 +632,11 @@ addPracticeBot(setup)
                 {
                     level.mmPendingSetup = undefined;
                     setDvar("mm_sd_status", "Use an opposing bot and run setup again");
+                }
+                if(getDvar("g_gametype") == "dm")
+                {
+                    player scripts\mp\modellos_ranked::registerBot();
+                    scripts\mp\modellos_ranked::queuePlacementRefresh();
                 }
                 setDvar("mm_bot_status", "Bot ready");
                 self iPrintLn("Bot ready");
@@ -827,7 +898,6 @@ knivesOnSpawn()
 
 setBotKnives(enabled)
 {
-    if(self scripts\mp\modellos_ranked::ownsBot()) return;
     if(enabled)
     {
         if(isDefined(self.mmLoadout)) return;
@@ -894,6 +964,7 @@ fastLast()
         self maps\mp\gametypes\_globallogic_score::setpointstowin(target);
 
     setDvar("mm_last_status", "Fast Last ready   " + target + " / " + level.scoreLimit);
+    self iPrintLn("Fast Last ready");
 }
 
 publishHeldWeapon()
