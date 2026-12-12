@@ -61,4 +61,4 @@ The installer backs up replaced files and preserves saved Modellos binds on upgr
 
 [Full controls and practice guide](Readme.txt) · [Exact mod and IWD file list](FileList.txt) · [Mod files](mp_modellos_mod)
 
-**Build status:** Both GSC scripts compiled for T6 PC, 166 bind assignments passed automated menu checks, and fresh-install and upgrade checks passed. Live bot placement, S&D round transitions, and final killcam behavior still need verification.
+**Build status:** GSC scripts compiled.
