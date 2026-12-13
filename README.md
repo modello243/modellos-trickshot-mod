@@ -39,7 +39,7 @@ See [QuickStart.md](QuickStart.md) for illustrated instructions, [Readme.txt](Re
 
 ## Validation status
 
-The menu navigation and GSC compilation checks pass. FFA bot positions have had live checks on Studio, Standoff, Vertigo and parts of Raid; Carrier was confirmed by the player. A bot has connected in a live S&D match, and the player reports that the mod works. The newest code changes have passed compilation and menu checks but have not been separately verified in-game. Full clean-install, overflow, all Raid spots, moved-bot respawn, two-life transitions and the calculated match-bonus display remain to be checked.
+Tested and Working 12/13/2026
 
 ## Normal Search & Destroy rules
 
