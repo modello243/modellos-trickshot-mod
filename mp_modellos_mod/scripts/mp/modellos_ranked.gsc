@@ -957,6 +957,14 @@ lookAroundDummy()
         wait 0.3;
         if(!isDefined(self.mbtsFrozen)) break;
         if(!self playing()) continue;
+        // Hold S&D bots at their chosen point without suppressing their fire input.
+        if(getDvar("g_gametype") == "sd" && isDefined(self.savedOrigin)
+            && (!isDefined(self.mbtsManualFree) || !self.mbtsManualFree)
+            && distance(self.origin, self.savedOrigin) > 8)
+        {
+            self setOrigin(self.savedOrigin);
+            self setVelocity((0, 0, 0));
+        }
         if(!isDefined(level.mbtsHost)) continue;
         target = undefined;
         closest = 999999;

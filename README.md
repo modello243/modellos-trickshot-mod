@@ -19,7 +19,7 @@ On **Carrier, Raid, Vertigo, Studio, and Standoff**, open **Bots > Spawn Bot**. 
 
 ![Bots menu](images/bots-menu.jpg)
 
-To reposition a particular bot, aim at solid ground and choose **Players > [bot] > Move to crosshair**. The custom spot is intended to remain in effect for that bot during the match. Bots keep a visible weapon and turn toward a live opponent. In S&D, the mod attempts to add one opposing bot automatically and choose one of the FFA lineup spots; stock round and team rules control its legal spawn.
+To reposition a particular bot, aim at solid ground and choose **Players > [bot] > Move to crosshair**. The custom spot is intended to remain in effect for that bot during the match. Bots keep a visible weapon and turn toward a live opponent. In S&D, the mod adds one opposing bot and uses the dedicated spots on Carrier, Raid, Standoff, Vertigo, Studio, Turbine and Yemen; stock round and team rules control its legal spawn.
 
 ## Set up your shot
 

@@ -399,6 +399,11 @@ playerAction(action, serial)
         target.pers["mbtsPinMap"] = getDvar("mapname");
         target.pers["mbtsPinOrigin"] = safe;
         target.pers["mbtsPinAngles"] = target.mbtsCustomAngles;
+        if(getDvar("g_gametype") == "sd")
+        {
+            game["mmSdManualMap"] = getDvar("mapname");
+            game["mmSdManualOrigin"] = safe;
+        }
         target scripts\mp\modellos_ranked::applySetupOrigin(safe, target.mbtsCustomAngles, self);
         setDvar("mm_player_status", "Bot moved and saved for this match");
         self iPrintLn("Bot moved");
@@ -649,7 +654,31 @@ autoSdBot()
         wait 0.25;
     wait 0.5;
     if(getDvar("g_gametype") != "sd") return;
-    if(!self scripts\mp\modellos_ranked::loadMarkedSpots())
+    restored = false;
+    if(isDefined(game["mmSdManualMap"]) && game["mmSdManualMap"] == getDvar("mapname")
+        && isDefined(game["mmSdManualOrigin"]))
+    {
+        manualSpots = [];
+        manualSpots[0] = game["mmSdManualOrigin"];
+        restored = self scripts\mp\modellos_ranked::useSpotList(manualSpots);
+    }
+    if(!restored && (getDvar("mapname") == "mp_raid" || getDvar("mapname") == "mp_carrier"
+        || getDvar("mapname") == "mp_village" || getDvar("mapname") == "mp_standoff"
+        || getDvar("mapname") == "mp_vertigo" || getDvar("mapname") == "mp_studio"
+        || getDvar("mapname") == "mp_turbine" || getDvar("mapname") == "mp_socotra"))
+    {
+        // S&D spots captured from the host at the requested positions.
+        sdSpots = [];
+        if(getDvar("mapname") == "mp_raid") sdSpots[0] = (1661.9, 3918.63, 85.125);
+        else if(getDvar("mapname") == "mp_carrier") sdSpots[0] = (-6377.36, -1047.52, -83.875);
+        else if(getDvar("mapname") == "mp_vertigo") sdSpots[0] = (1348.26, -616.685, 104.125);
+        else if(getDvar("mapname") == "mp_studio") sdSpots[0] = (-18.2072, 1238.51, 96.125);
+        else if(getDvar("mapname") == "mp_turbine") sdSpots[0] = (1540.96, 2278.81, 30.125);
+        else if(getDvar("mapname") == "mp_socotra") sdSpots[0] = (1724.17, 183.611, 121.741);
+        else sdSpots[0] = (-620.843, 600.085, 76.125);
+        restored = self scripts\mp\modellos_ranked::useSpotList(sdSpots);
+    }
+    if(!restored && !self scripts\mp\modellos_ranked::loadMarkedSpots())
         self scripts\mp\modellos_ranked::loadStockLineup();
     foreach(player in level.players)
         if(isDefined(player) && isTsBot(player)) return;

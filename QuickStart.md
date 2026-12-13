@@ -23,7 +23,7 @@ Press Start on your controller and select **Modellos Mod**. On keyboard, press E
 
 ## S&D practice
 
-The mod attempts to add one opposing bot automatically and choose one of the existing FFA lineup spots on Carrier, Raid, Vertigo, Studio and Standoff. Other maps use a stock spawn fallback. Human players are configured for two lives per round; the bot retains the stock one-life limit. Setup bots use 30% of their baseline maximum health. These S&D changes require in-game validation, including round transitions and bot damage protection.
+The mod attempts to add one opposing bot automatically and place it at the supplied S&D spot on Carrier, Raid, Vertigo, Studio, Standoff, Turbine and Yemen. Other maps use a stock spawn fallback. Human players are configured for two lives per round; the bot retains the stock one-life limit. Setup bots use 30% of their baseline maximum health. These S&D changes require in-game validation, including round transitions and bot damage protection.
 
 The match-bonus number in private matches is a calculated display based on time and rank. Private matches do not award ranked XP from this display.
 
