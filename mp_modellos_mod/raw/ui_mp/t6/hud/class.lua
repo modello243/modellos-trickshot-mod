@@ -589,6 +589,12 @@ local function newPadCard(menu)
             else table.insert(lines,word) end
         end
         if attachment then table.insert(lines,attachment) end
+        -- Reserve the final line for the attachment requirement.
+        if attachment and #lines > #caption then
+            local tail = lines[#lines]
+            while #lines >= #caption do table.remove(lines) end
+            lines[#caption] = tail
+        end
         for i,part in ipairs(caption) do part:setText(lines[i] or "") end
     end
 end
@@ -685,6 +691,7 @@ LUI.createMenu.Modellos = function(controller)
             local message=read(current.feedbackKey)
             if message~="" then return message end
         end
+        if item and type(item.hint) == "function" then return item.hint() end
         return item and item.hint or ""
     end
     local function updateFeedback()
@@ -806,7 +813,13 @@ LUI.createMenu.Modellos = function(controller)
                 summary:setFont(CoD.fonts.Condensed)
                 summary:setRGB(0.76,0.88,0.91)
                 local binding=nameOf(chosen(directions[index]))
-                summary:setText(#binding>28 and (binding:sub(1,25) .. "...") or binding)
+                local tag = binding:match("(%(NOFASTMAG%))$") or binding:match("(%(FASTMAG%))$")
+                if #binding > 28 and tag then
+                    local short = binding:sub(1, #binding - #tag - 1)
+                    summary:setText(short:sub(1, 15) .. "... " .. tag)
+                else
+                    summary:setText(#binding>28 and (binding:sub(1,25) .. "...") or binding)
+                end
                 b:addElement(summary)
             end
             b:registerEventHandler("button_action", function()
@@ -935,7 +948,8 @@ LUI.createMenu.Modellos = function(controller)
         local rows={}
         for _,value in ipairs(directions) do
             local dir=value
-            table.insert(rows,row("D-pad " .. dir,function() pickGroup(dir) end))
+            table.insert(rows,row("D-pad " .. dir,function() pickGroup(dir) end,
+                function() return nameOf(chosen(dir)) end))
         end
         table.insert(rows,row("Timing",timingPage))
         table.insert(rows,row("Check bind setup",function()
@@ -968,50 +982,8 @@ LUI.createMenu.Modellos = function(controller)
             end,"Restart this match and reset the current score")
         })
     end
-    local function mapSpotsPage()
-        local names = {
-            mp_carrier="Carrier Deck Spawn",
-            mp_raid="Raid Ground Spawn",
-            mp_nuketown_2020="Nuketown Yard Spawn"
-        }
-        local name = names[read("mapname")]
-        if not name then
-            show("Map Spots",{row("Back",back,"Available on Carrier, Raid and Nuketown 2025")})
-            return
-        end
-        show("Map Spots",{
-            row(name,function()
-                Engine.SetDvar("mm_spot_status","")
-                local targets = {}
-                for i=0,17 do
-                    local botName = read("mm_player_name_" .. i)
-                    local token = read("mm_player_token_" .. i)
-                    if read("mm_player_bot_" .. i)=="1" and botName~="" and token:match("^%d+$") then
-                        local target = token
-                        table.insert(targets,row(botName,function() request(controller,"player_mapspot_" .. target) end,
-                            "Move and pin this bot at the selected spot"))
-                    end
-                end
-                if #targets==0 then table.insert(targets,row("Back",back,"Add a bot first, then reopen Map Spots")) end
-                show(name,targets,nil,"mm_spot_status")
-            end,"Choose which bot to pin",nil,">")
-        })
-    end
-    local function rankedAction(label, action, hint)
-        return row(label,function() request(controller,"ranked_" .. action) end,hint)
-    end
     local function advancedBotsPage()
-        local rows={shortcut("freeze"),shortcut("unfreeze"),shortcut("knives")}
-        table.insert(rows,row("Map Spots",mapSpotsPage,"Pin one bot at a named spot on this map",nil,">"))
-        if read("mm_is_sd")=="1" then
-            table.insert(rows,row("S&D Dummy",function()
-                show("S&D Dummy",{
-                    row("Set target at crosshair",function() request(controller,"sdsetup") end),
-                    row("Clear S&D setup",function() request(controller,"sdclear") end)
-                },nil,"mm_sd_status")
-            end))
-        end
-        show("Advanced",rows)
+        show("Advanced",{shortcut("freeze"),shortcut("unfreeze"),shortcut("knives")})
     end
     local function botsPage()
         if read("mm_ranked_available")=="1" and read("mm_is_sd")~="1" then
@@ -1097,25 +1069,39 @@ LUI.createMenu.Modellos = function(controller)
         end)
     end
     local function sniperAssistPage()
+        local names = {"Weak", "Medium", "Strong"}
+        local chances = {40, 60, 75}
+        local function strength()
+            return setting("mm_ranked_strength", {1,2,3}, 2)
+        end
         local function status()
             local enabled = read("mm_ranked_mode") == "1" and "ON" or "OFF"
-            return "Assist: " .. enabled .. "  /  Shot distance: " .. read("mm_ranked_radius") .. " units"
+            local n = strength()
+            local distance = read("mm_ranked_radius")
+            if distance == "" then distance = "250" end
+            return "Assist: " .. enabled .. "  |  " .. names[n] .. " " .. chances[n] .. "%  |  " .. distance .. " units"
         end
         show("Sniper Assist",{
             row("Toggle assist",function()
                 local mode = read("mm_ranked_mode") == "1" and "0" or "1"
                 request(controller,"ranked_mode_" .. mode)
             end,"Turn sniper assist on or off"),
+            row("Strength",function()
+                local nextValue = strength() % 3 + 1
+                remember(controller,"mm_ranked_strength",nextValue)
+                request(controller,"ranked_strength_" .. nextValue)
+            end,"Chance to redirect an eligible miss"),
             row("Shot distance",function()
                 local current = read("mm_ranked_radius")
                 local nextValue = current == "100" and "250" or current == "250" and "500" or "100"
                 remember(controller,"mm_ranked_radius",nextValue)
                 request(controller,"ranked_radius_" .. nextValue)
             end,"Cycle the maximum miss distance"),
-            row("Reset shot distance",function()
+            row("Reset assist settings",function()
+                remember(controller,"mm_ranked_strength",2)
                 remember(controller,"mm_ranked_radius",250)
-                request(controller,"ranked_radius_250")
-            end,"Restore the 250-unit default")
+                request(controller,"ranked_reset")
+            end,"Restore Medium strength and 250-unit distance")
         },nil,status)
     end
     local function trickshotPage()

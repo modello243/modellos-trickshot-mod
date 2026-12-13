@@ -32,6 +32,9 @@ init()
     radius = getDvarInt("mm_ranked_radius");
     if(radius != 100 && radius != 250 && radius != 500)
         setDvar("mm_ranked_radius", "250");
+    strength = getDvarInt("mm_ranked_strength");
+    if(strength < 1 || strength > 3)
+        setDvar("mm_ranked_strength", "2");
     setDvar("mm_ranked_last", "0");
     setDvar("mm_ranked_hitbox", "Chest");
     level thread watchPlayers();
@@ -1168,6 +1171,13 @@ resolveAssistShot(weapon, eye, impact, source, firedAt)
     if(isDefined(self.mbtsManualHitTime) && self.mbtsManualHitTime >= firedAt - 50) return;
     selected = self findRedirectPoint(eye, impact, source);
     if(!isDefined(selected)) return;
+    // Strength changes the chance of redirecting an eligible miss, not the
+    // miss distance, target validation, or obstruction checks.
+    strength = getDvarInt("mm_ranked_strength");
+    chance = 60;
+    if(strength == 1) chance = 40;
+    else if(strength == 3) chance = 75;
+    if(randomInt(100) >= chance) return;
     self.mbtsInjecting = true;
     magicBullet(weapon, source, selected, self);
     self.mbtsInjecting = undefined;

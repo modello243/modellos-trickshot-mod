@@ -26,7 +26,7 @@ To reposition a particular bot, aim at solid ground and choose **Players > [bot]
 - **Save position** stores your jump position; saving again replaces it. **Load position** returns you to it.
 - **Fast Last** puts the host one kill from the FFA score limit when the match supports it.
 - **My Classes** opens your classes, and **Preset Classes** offers five ready-made loadouts.
-- **Drop canswap** and optional **Sniper Assist** are under Trickshotting. Assist starts off each match and its selected distance is saved.
+- **Drop canswap** and optional **Sniper Assist** are under Trickshotting. Assist starts off each match. Strength is the chance to redirect an eligible miss: Weak 40%, Medium 60%, Strong 75%. Strength and the separate shot-distance limit are saved.
 
 ## Install
 

@@ -60,7 +60,7 @@ In FFA, each press of Bots > Spawn Bot adds one bot. Bots fill map spots in orde
 Carrier, Raid, Vertigo, Studio and Standoff have measured spots. Other maps use stock map spawns. Setup bots have 30 percent of their baseline maximum health and take sniper damage only. In S&D the mod attempts to add one opposing bot and choose one of the map lineup spots automatically; humans have two lives per round and the bot has one. The bot should face an opponent and cannot damage players.
 
 Sniper Assist
-Off by default. In Trickshotting > Sniper Assist, toggle assist and choose a shot distance of 100, 250 or 500 units for airborne Ballista and DSR-50 shots at bots. Shot distance is saved for the next session. Assist waits one server frame for direct sniper damage before adding an engine projectile. The game still controls final killcam rendering. Test with bots in a private match.
+Off by default. In Trickshotting > Sniper Assist, toggle assist and choose a shot distance of 100, 250 or 500 units for airborne Ballista and DSR-50 shots at bots. Strength is the chance of redirecting an eligible miss: Weak 40%, Medium 60%, Strong 75%. Shot distance is a separate miss-radius limit. Both settings are saved for the next session. Assist waits one server frame for direct sniper damage before adding an engine projectile. The game still controls final killcam rendering. Test with bots in a private match.
 
 Sniper Camos
 Hold a Ballista, DSR-50, XPR-50 or SVU-AS, then open Trickshotting > Sniper Camos. Pick Default, Gold, Diamond, Cyborg, Weaponized 115 or Afterlife, or use Next camo to cycle. This re-equips the same weapon and attachments and restores the magazine and reserve ammo. Camo display depends on the loaded game assets.

@@ -195,6 +195,12 @@ performAction(action)
             self scripts\mp\modellos_ranked::markPhotoSpot(int(fields[2]));
         else if(fields.size == 3 && fields[1] == "mode")
             self scripts\mp\modellos_ranked::setRedirectMode(int(fields[2]));
+        else if(fields.size == 3 && fields[1] == "strength")
+        {
+            strength = int(fields[2]);
+            if(strength >= 1 && strength <= 3)
+                setDvar("mm_ranked_strength", strength);
+        }
         else if(fields.size == 3 && fields[1] == "radius")
         {
             radius = int(fields[2]);
@@ -210,6 +216,7 @@ performAction(action)
                 case "target": self scripts\mp\modellos_ranked::setQuickTarget(false); break;
                 case "targetadd": self scripts\mp\modellos_ranked::setQuickTarget(true); break;
                 case "coords": self scripts\mp\modellos_ranked::printMyCoords(); break;
+                case "reset": setDvar("mm_ranked_strength", 2); setDvar("mm_ranked_radius", 250); break;
                 case "clear": self scripts\mp\modellos_ranked::clearSetupBots(); break;
                 case "last": self scripts\mp\modellos_ranked::toggleLastKillOnly(); break;
                 case "hitbox": self scripts\mp\modellos_ranked::cycleTargetHitbox(); break;
