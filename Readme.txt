@@ -53,11 +53,11 @@ Select Players, then a connected player or bot. Freeze and Unfreeze affect only 
 
 
 Map Spots and Face Me
-Outside FFA, open Bots > Advanced > Map Spots on Carrier, Raid or Nuketown 2025. Select a spot and a bot. The mod checks nearby stock spawns for solid floor, headroom and other players.
+For manual placement, aim at solid ground and use Players > [bot] > Move to crosshair.
 
 Bot lineups in FFA and S&D
 In FFA, each press of Bots > Spawn Bot adds one bot. Bots fill map spots in order on spawn. Extra bots use clear ground beside a spot. Remove bots clears the bots.
-Carrier, Raid, Vertigo, Studio and Standoff have measured spots. Other maps use stock map spawns. FFA dummies have 30 percent health and take sniper damage only. In S&D, use Add a bot and move it manually.
+Carrier, Raid, Vertigo, Studio and Standoff have measured spots. Other maps use stock map spawns. Setup bots have 30 percent of their baseline maximum health and take sniper damage only. In S&D the mod attempts to add one opposing bot and choose one of the map lineup spots automatically; humans have two lives per round and the bot has one. The bot should face an opponent and cannot damage players.
 
 Sniper Assist
 Off by default. In Trickshotting > Sniper Assist, toggle assist and choose a shot distance of 100, 250 or 500 units for airborne Ballista and DSR-50 shots at bots. Shot distance is saved for the next session. Assist waits one server frame for direct sniper damage before adding an engine projectile. The game still controls final killcam rendering. Test with bots in a private match.
@@ -70,9 +70,12 @@ In-game checks
 2. Move one bot to the crosshair, then confirm it returns there after respawn and the other bots stay in place.
 3. Equip a preset and confirm it persists with Keep preset on respawn. While alive, choose a different custom class through My Classes, then confirm the custom class equips immediately and remains after respawn.
 4. Navigate and back out of the Binds pages with the controller. Confirm focus returns to the previous item.
-5. In S&D, add an opposing bot, wait for a legal round spawn and place it manually.
+5. In S&D, check the single automatic bot, its setup spot, both player lives and normal round transitions.
 6. In FFA, press Spawn Bot four times. Check that the first bots fill separate spots and the remaining bots occupy open ground nearby.
 7. Fire a round from a sniper with an attachment, then change camo. Compare its attachment, magazine and reserve before and after.
 
 Bot names
 The installer adds 32 gamertags to the shared T6 bots.txt roster and keeps existing names. The roster applies to newly added bots across T6 mods.
+
+Private-match bonus
+The match-bonus number is a calculated display based on time and rank. The game does not award ranked XP from this display in an unranked private match.

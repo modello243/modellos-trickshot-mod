@@ -207,7 +207,10 @@ spawnSetupBots(amount)
             self rankedMessage("Join a team before adding S&D bots");
             return 0;
         }
-        if(isDefined(level.mbtsPendingSdBot) || self orderedSetupBots().size > 0)
+        existingBots = 0;
+        foreach(client in level.players)
+            if(isDefined(client) && client setupBot()) existingBots++;
+        if((isDefined(level.mmAddingBot) && level.mmAddingBot) || isDefined(level.mbtsPendingSdBot) || existingBots > 0)
         {
             self rankedMessage("S&D already has an opposing setup bot");
             return 0;
@@ -903,7 +906,18 @@ applySetupOrigin(pos, facing, host)
 
 holdAsDummy()
 {
-    if(!isDefined(self.mbtsManualFree) || !self.mbtsManualFree)
+    if(getDvar("g_gametype") == "sd")
+    {
+        // Keep stock bot AI able to aim and fire while its movement is disabled.
+        if(!isDefined(level.mmOldBotMovement))
+        {
+            level.mmOldBotMovement = getDvar("bot_AllowMovement");
+            setDvar("bot_AllowMovement", "0");
+            level thread restoreBotMovement();
+        }
+        self freezeControls(false);
+    }
+    else if(!isDefined(self.mbtsManualFree) || !self.mbtsManualFree)
         self freezeControls(true);
     self.mbtsFrozen = true;
     if(!isDefined(self.mbtsLookRunning))
@@ -925,6 +939,15 @@ holdAsDummy()
     self.mbtsHealthApplied = true;
 }
 
+restoreBotMovement()
+{
+    level waittill("game_ended");
+    if(isDefined(level.mmOldBotMovement) && level.mmOldBotMovement != "")
+        setDvar("bot_AllowMovement", level.mmOldBotMovement);
+    else
+        setDvar("bot_AllowMovement", "1");
+}
+
 lookAroundDummy()
 {
     self endon("disconnect");
@@ -934,8 +957,19 @@ lookAroundDummy()
         wait 0.3;
         if(!isDefined(self.mbtsFrozen)) break;
         if(!self playing()) continue;
-        if(!isDefined(level.mbtsHost) || !level.mbtsHost playing()) continue;
-        direction = level.mbtsHost.origin - self.origin;
+        if(!isDefined(level.mbtsHost)) continue;
+        target = undefined;
+        closest = 999999;
+        foreach(player in level.players)
+        {
+            if(!isDefined(player) || player setupBot() || !player playing() || !self isOpponent(player)) continue;
+            range = distance(self.origin, player.origin);
+            if(range >= closest) continue;
+            closest = range;
+            target = player;
+        }
+        if(!isDefined(target)) continue;
+        direction = target.origin - self.origin;
         if(abs(direction[0]) + abs(direction[1]) < 1) continue;
         angles = vectorToAngles(direction);
         self setPlayerAngles((0, angles[1], 0));

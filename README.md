@@ -19,7 +19,7 @@ On **Carrier, Raid, Vertigo, Studio, and Standoff**, open **Bots > Spawn Bot**. 
 
 ![Bots menu](images/bots-menu.jpg)
 
-To reposition a particular bot, aim at solid ground and choose **Players > [bot] > Move to crosshair**. The custom spot is intended to remain in effect for that bot during the match. Bots keep a visible weapon and turn toward the host. In S&D, bot joining follows normal round and team rules; use manual positioning to set up a shot.
+To reposition a particular bot, aim at solid ground and choose **Players > [bot] > Move to crosshair**. The custom spot is intended to remain in effect for that bot during the match. Bots keep a visible weapon and turn toward a live opponent. In S&D, the mod attempts to add one opposing bot automatically and choose one of the FFA lineup spots; stock round and team rules control its legal spawn.
 
 ## Set up your shot
 
@@ -39,8 +39,8 @@ See [QuickStart.md](QuickStart.md) for illustrated instructions, [Readme.txt](Re
 
 ## Validation status
 
-The menu navigation and GSC compilation checks pass. FFA bot positions have had live checks on Studio, Standoff, Vertigo and parts of Raid; Carrier was confirmed by the player. A bot has connected in a live S&D match. Full clean-install, overflow, all Raid spots, manually moved bot respawn, and end-to-end S&D checks remain to be completed before calling the build fully verified.
+The menu navigation and GSC compilation checks pass. FFA bot positions have had live checks on Studio, Standoff, Vertigo and parts of Raid; Carrier was confirmed by the player. A bot has connected in a live S&D match, and the player reports that the mod works. The newest code changes have passed compilation and menu checks but have not been separately verified in-game. Full clean-install, overflow, all Raid spots, moved-bot respawn, two-life transitions and the calculated match-bonus display remain to be checked.
 
 ## Normal Search & Destroy rules
 
-Select **Setup Game > Change Game Mode > Standard > Search & Destroy** in the Custom Games lobby. The standard preset uses a two-minute round and a four-round win limit. Starting the game from the lobby applies the correct S&D HUD and rules; avoid switching game modes with the in-match console, which can retain the previous mode's match settings. Modellos does not set a fake match bonus.
+Select **Setup Game > Change Game Mode > Standard > Search & Destroy** in the Custom Games lobby. The standard preset uses a two-minute round and a four-round win limit. Starting the game from the lobby applies the correct S&D HUD and rules; avoid switching game modes with the in-match console, which can retain the previous mode's match settings. For private matches, the mod calculates a match-bonus number for display based on time and rank. This is a display only: unranked private games do not award ranked XP from it.

@@ -21,6 +21,12 @@ Press Start on your controller and select **Modellos Mod**. On keyboard, press E
 3. Stand at your jump position and select **Save position**. Saving again replaces the previous position. Use **Load position** to return.
 4. Select **Trickshotting > Fast Last** in FFA to set the score one kill below the limit.
 
+## S&D practice
+
+The mod attempts to add one opposing bot automatically and choose one of the existing FFA lineup spots on Carrier, Raid, Vertigo, Studio and Standoff. Other maps use a stock spawn fallback. Human players are configured for two lives per round; the bot retains the stock one-life limit. Setup bots use 30% of their baseline maximum health. These S&D changes require in-game validation, including round transitions and bot damage protection.
+
+The match-bonus number in private matches is a calculated display based on time and rank. Private matches do not award ranked XP from this display.
+
 ## Choose a D-pad bind
 
 ![D-pad bind selection](images/binds-menu.jpg)

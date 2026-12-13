@@ -34,6 +34,32 @@ init()
     foreach(slot in level.mmInputs)
         setDvar("mm_req_" + slot, "");
     level thread watchConnections();
+    if(getDvar("g_gametype") == "sd" || getDvar("g_gametype") == "dm")
+        level thread updatePrivateMatchBonus();
+}
+
+// Private-match display only: the stock unranked game does not award rank XP.
+updatePrivateMatchBonus()
+{
+    level endon("game_ended");
+    if(!isDefined(game["mmBonusSeconds"])) game["mmBonusSeconds"] = 0;
+    for(;;)
+    {
+        if(!isDefined(level.players))
+        {
+            wait 1;
+            continue;
+        }
+        foreach(player in level.players)
+        {
+            if(!isDefined(player) || isTsBot(player)) continue;
+            rank = 0;
+            if(isDefined(player.pers["rank"])) rank = player.pers["rank"];
+            player.matchbonus = min(3050, int(game["mmBonusSeconds"] * ((rank + 7) / 12.0)));
+        }
+        wait 1;
+        game["mmBonusSeconds"]++;
+    }
 }
 
 watchConnections()
@@ -54,6 +80,19 @@ watchSpawns()
     for(;;)
     {
         self waittill("spawned_player");
+        round = 0;
+        if(isDefined(game["roundsplayed"])) round = game["roundsplayed"];
+        if(getDvar("g_gametype") == "sd" && !isTsBot(self)
+            && (!isDefined(self.mmSdLivesRound) || self.mmSdLivesRound != round))
+        {
+            self.mmSdLivesRound = round;
+            // Default T6 spends a life when spawning; other modes may spend it on death.
+            if(isDefined(level.takeLivesOnDeath) && level.takeLivesOnDeath)
+                self.pers["lives"] = 2;
+            else
+                self.pers["lives"] = 1;
+            self setClientNumLives(2);
+        }
         if(self isHost())
         {
             if(!isDefined(self.mmListening))
@@ -66,7 +105,11 @@ watchSpawns()
                 self thread publishPlayers();
                 self thread publishHeldWeapon();
                 self thread watchClassChoices();
-                if(getDvar("g_gametype") == "sd") self thread restoreSdRoundSetup();
+                if(getDvar("g_gametype") == "sd")
+                {
+                    self thread restoreSdRoundSetup();
+                    self thread autoSdBot();
+                }
             }
             else self thread loadOnSpawn();
         }
@@ -75,6 +118,7 @@ watchSpawns()
             self.mmLoadout = undefined;
             self.mmManuallyFrozen = false;
             self thread reapplyBotPosition();
+            if(getDvar("g_gametype") == "sd") self thread registerSdSetupBot();
             if(level.mmKnives)
                 self thread knivesOnSpawn();
         }
@@ -583,14 +627,51 @@ trickshotClass(primary, secondary, name, lethal, tactical, lethalCount, tactical
     return true;
 }
 
+// A bot may connect before its team and class are ready. Register it after
+// its legal S&D spawn so the existing lineup and health rules are reapplied.
+registerSdSetupBot()
+{
+    self endon("disconnect");
+    self endon("death");
+    level endon("game_ended");
+    wait 0.2;
+    if(!isAlive(self) || !isDefined(level.mbtsReady)) return;
+    self scripts\mp\modellos_ranked::registerBot();
+    scripts\mp\modellos_ranked::queuePlacementRefresh();
+}
+
+// Start once per match after the host joins a playable team.
+autoSdBot()
+{
+    self endon("disconnect");
+    level endon("game_ended");
+    while(!isAlive(self) || !isDefined(self.pers["team"]) || (self.pers["team"] != "axis" && self.pers["team"] != "allies"))
+        wait 0.25;
+    wait 0.5;
+    if(getDvar("g_gametype") != "sd") return;
+    if(!self scripts\mp\modellos_ranked::loadMarkedSpots())
+        self scripts\mp\modellos_ranked::loadStockLineup();
+    foreach(player in level.players)
+        if(isDefined(player) && isTsBot(player)) return;
+    self thread addPracticeBot(undefined);
+}
+
 addPracticeBot(setup)
 {
     self endon("disconnect");
     self endon("mm_cancel_add");
     level endon("game_ended");
-    if(level.mmAddingBot) return;
-    // S&D bots are placed manually, but they still need the practice damage
-    // rules before joining so they cannot kill the host or other players.
+    if(level.mmAddingBot || (isDefined(level.mbtsAdding) && level.mbtsAdding)) return;
+    if(getDvar("g_gametype") == "sd")
+    {
+        foreach(player in level.players)
+        {
+            if(!isDefined(player) || !isTsBot(player)) continue;
+            self botMessage("S&D already has a bot");
+            return;
+        }
+    }
+    // Activate the shared damage filter before an S&D bot joins.
     if(getDvar("g_gametype") == "sd" && !self scripts\mp\modellos_ranked::activateBotRules())
     {
         self botMessage("Bot protection unavailable");
