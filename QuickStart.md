@@ -41,12 +41,5 @@ The menu targets 59 FPS. **Check bind setup** displays the held weapon and Fast 
 
 In a private FFA or S&D match, open **Trickshotting > Sniper Assist** to toggle it and set the maximum shot distance. The assist targets eligible bots while you are airborne with a Ballista or DSR-50. Set Strength to Weak (40%), Medium (60%) or Strong (75%): this is the chance to redirect an eligible missed shot. Shot distance is a separate miss-radius limit. Both settings are saved, and assist starts off each match.
 
-## Before publishing
-
-- Test the Carrier, Raid, Vertigo, Studio and Standoff bot placements, including overflow and respawn.
-- Move one bot and confirm the other bots stay put and its position returns on respawn.
-- Check freeze, unfreeze, visible weapons, facing and bot damage.
-- Test each chosen bind with the matching weapon and magazine setup at 59 FPS.
-- Test a clean install, menu navigation, FFA and S&D before release.
 
 See Readme.txt for full controls and feature details.
