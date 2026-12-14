@@ -1,5 +1,13 @@
 # Modellos Mod
 
+Choose your edition.
+
+- [Private 3.8.2 download](downloads/Modellos-Private-3.8.2.zip) for hosted Custom Games.
+- [Server RC5 download](downloads/Modellos-Server-RC5.zip) for dedicated FFA and S&D servers with VIP permissions and map voting.
+- [Server source download](downloads/Modellos-Server-RC5-Source.zip) and [hosting guide](server-edition/Hosting.md).
+
+Server RC5 includes Reset Shot, setup protection, Clean HUD, refills and VIP bot controls. Its normal killcam is unchanged. See the server guide for the default Last Only rule and S&D match-point behavior.
+
 **Trickshot practice for Black Ops II multiplayer on Plutonium T6.** Set up a private FFA or Search & Destroy match, get your targets into position, and keep your favorite tricks on the D-pad.
 
 ![Modellos Mod main menu](images/main-menu.jpg)
@@ -39,7 +47,7 @@ See [QuickStart.md](QuickStart.md) for illustrated instructions, [Readme.txt](Re
 
 ## Validation status
 
-Tested and Working 12/13/2026
+Private gameplay was previously tested by the owner. Final offline validation on December 14, 2026 passed both private GSC compilations and all 166 private bind checks. Server RC5 passed four GSC compilations, Lua checks, 167 bind checks, permission scenarios and upgrade tests. Live dedicated multiplayer verification remains outstanding.
 
 ## Normal Search & Destroy rules
 

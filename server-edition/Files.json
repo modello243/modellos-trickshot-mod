@@ -1,0 +1,13 @@
+{
+  "scripts/mp/modellos_server.gsc": "684ef5cd2b4bb1be1862ebab63936c00e587f2a04c70cde650ce61bf6e64595c",
+  "scripts/mp/modellos_server_assist.gsc": "f60f6f9cb93aa60b65d50aabfeff823f5e4fe8cd00588a50487ac2e9ae3ec1cf",
+  "scripts/mp/modellos_server_bots.gsc": "ba5c5f8967906cb58d137d4fce0199efdee5b84e7ad88ecf697338b3e437715c",
+  "scripts/mp/modellos_server_vote.gsc": "389c163a37f6f13e22429ff9948d20a2ec0e2cb17f9ccec6f94a1babc864d4c7",
+  "modellos_common.cfg": "6c5e9c930968b95eca5649d304d44f43cb63f49f5995dce38dfcd2fc9a3956e9",
+  "modellos_ffa.cfg": "6ba8005272b18fe50f7249e3a72bdcaf2f7e88a9c5fb6c05c0e83c7ec66abe73",
+  "modellos_sd.cfg": "7f6eecfb6254843364b9a17032cb3f9996e03110d1e8793f87190b02cb16da14",
+  "gamesettings/mm_dm.cfg": "fcf5eefd1a854feb90ad945f50b3ed49c76e413bc15b6e4254e21701c43013c0",
+  "gamesettings/mm_sd.cfg": "63f6fb751b9e7ee4749244c7da758ad0431eb91ffbe3359211a416fd4157da22",
+  "mods/mp_modellos_server/mod.json": "5fcc810975b082a8e1670a70dde958732857734a84753c9a57ac25a3610df068",
+  "mods/mp_modellos_server/mod.iwd": "abd9f849f504ff31793cfa1a16e7c4babdfb5822384c110c09851e2454ca88ad"
+}
